@@ -1,0 +1,35 @@
+services:
+  backend:
+    build: .
+    image: finlens:latest
+    container_name: finlens-backend
+    env_file: .env
+    environment:
+      CHROMA_DB_PATH: /data/chroma_db
+      UPLOAD_DIR: /data/uploads
+    ports:
+      - "8000:8000"
+    volumes:
+      - finlens-data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8000/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  frontend:
+    image: finlens:latest
+    container_name: finlens-frontend
+    depends_on:
+      backend:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      BACKEND_URL: http://backend:8000
+    command: ["streamlit", "run", "frontend/app.py", "--server.port", "8501", "--server.address", "0.0.0.0"]
+    ports:
+      - "8501:8501"
+
+volumes:
+  finlens-data:
